@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSI Identity & Access Management Demo</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">🔐 SSI-IAM Demo</h1>
+            <p class="subtitle">Self-Sovereign Identity & Access Management</p>
+            <div class="header-actions">
+                <button id="resetBtn" class="btn btn-secondary">🔄 Reset Demo</button>
+                <button id="helpBtn" class="btn btn-info">❓ Help</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Progress Bar -->
+            <div class="progress-container">
+                <div class="progress-step active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Setup</div>
+                </div>
+                <div class="progress-line"></div>
+                <div class="progress-step" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Issue</div>
+                </div>
+                <div class="progress-line"></div>
+                <div class="progress-step" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Verify</div>
+                </div>
+                <div class="progress-line"></div>
+                <div class="progress-step" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-label">Complete</div>
+                </div>
+            </div>
+
+            <!-- Three Panel Layout -->
+            <div class="panels-container">
+                <!-- HR Department Panel -->
+                <div class="panel" id="hrPanel">
+                    <div class="panel-header">
+                        <h2>🏢 HR Department</h2>
+                        <span class="role-badge issuer">Issuer</span>
+                    </div>
+                    <div class="panel-body">
+                        <!-- Step 1: Setup Schema -->
+                        <div class="step-section" id="schemaSection">
+                            <h3>Step 1: Create Schema</h3>
+                            <p class="help-text">Define the structure of employee credentials</p>
+                            <div class="schema-preview">
+                                <div class="schema-field">✓ Name (string)</div>
+                                <div class="schema-field">✓ Company (string)</div>
+                                <div class="schema-field">✓ Division (string)</div>
+                                <div class="schema-field">✓ Job Title (string)</div>
+                            </div>
+                            <button id="createSchemaBtn" class="btn btn-primary full-width">
+                                Create Schema on Ledger
+                            </button>
+                            <div id="schemaStatus" class="status-message"></div>
+                        </div>
+
+                        <!-- Step 2: Create Credential Definition -->
+                        <div class="step-section hidden" id="credDefSection">
+                            <h3>Step 2: Credential Definition</h3>
+                            <p class="help-text">Setup credential definition with revocation support</p>
+                            <button id="createCredDefBtn" class="btn btn-primary full-width">
+                                Create Credential Definition
+                            </button>
+                            <div id="credDefStatus" class="status-message"></div>
+                        </div>
+
+                        <!-- Step 3: Issue Credential -->
+                        <div class="step-section hidden" id="issueSection">
+                            <h3>Step 3: Issue Credential to Alice</h3>
+                            <form id="credentialForm">
+                                <div class="form-group">
+                                    <label>Full Name</label>
+                                    <input type="text" id="employeeName" value="Alice Johnson" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Company</label>
+                                    <input type="text" value="Electronics Company" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Division</label>
+                                    <select id="employeeDivision" required>
+                                        <option value="">Select Division</option>
+                                        <option value="Printer Division">Printer Division</option>
+                                        <option value="Camera Division">Camera Division</option>
+                                        <option value="Tablet Division">Tablet Division</option>
+                                        <option value="Smartphone Division">Smartphone Division</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Job Title</label>
+                                    <input type="text" id="employeeJobTitle" value="Software Engineer" required>
+                                </div>
+                                <button type="button" id="generateConnectionBtn" class="btn btn-primary full-width">
+                                    Generate Connection QR Code
+                                </button>
+                            </form>
+                            <div id="qrCodeContainer" class="qr-container hidden">
+                                <p class="help-text">Alice should scan this QR code with her wallet</p>
+                                <div id="qrCode" class="qr-code"></div>
+                                <button id="sendCredentialBtn" class="btn btn-success full-width hidden">
+                                    Send Credential to Alice
+                                </button>
+                            </div>
+                            <div id="issueStatus" class="status-message"></div>
+                        </div>
+
+                        <!-- Step 4: Revocation -->
+                        <div class="step-section hidden" id="revokeSection">
+                            <h3>Optional: Revoke Credential</h3>
+                            <p class="help-text">Simulate employee leaving the company</p>
+                            <button id="revokeBtn" class="btn btn-danger full-width">
+                                Revoke Alice's Credential
+                            </button>
+                            <div id="revokeStatus" class="status-message"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alice's Wallet Panel -->
+                <div class="panel" id="walletPanel">
+                    <div class="panel-header">
+                        <h2>📱 Alice's Wallet</h2>
+                        <span class="role-badge holder">Holder</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="wallet-screen">
+                            <div id="walletWaiting" class="wallet-state active">
+                                <div class="empty-state">
+                                    <div class="empty-icon">📱</div>
+                                    <h3>Waiting for Connection</h3>
+                                    <p>Scan QR code from HR to connect</p>
+                                </div>
+                            </div>
+
+                            <div id="walletConnected" class="wallet-state hidden">
+                                <div class="notification success">
+                                    <strong>🔵 Connection Established!</strong>
+                                    <p>Connected to HR Department</p>
+                                </div>
+                                <button id="scanQRBtn" class="btn btn-primary full-width">
+                                    📷 Simulate QR Scan
+                                </button>
+                            </div>
+
+                            <div id="walletCredentialOffer" class="wallet-state hidden">
+                                <div class="notification info">
+                                    <strong>✉️ Credential Offer Received</strong>
+                                    <p>HR Department wants to issue you a credential</p>
+                                </div>
+                                <div class="credential-preview">
+                                    <h4>Employee Credential</h4>
+                                    <div class="credential-field">
+                                        <span class="field-label">Name:</span>
+                                        <span id="previewName" class="field-value"></span>
+                                    </div>
+                                    <div class="credential-field">
+                                        <span class="field-label">Company:</span>
+                                        <span class="field-value">Electronics Company</span>
+                                    </div>
+                                    <div class="credential-field">
+                                        <span class="field-label">Division:</span>
+                                        <span id="previewDivision" class="field-value"></span>
+                                    </div>
+                                    <div class="credential-field">
+                                        <span class="field-label">Job Title:</span>
+                                        <span id="previewJobTitle" class="field-value"></span>
+                                    </div>
+                                </div>
+                                <div class="button-group">
+                                    <button id="acceptCredentialBtn" class="btn btn-success">✓ Accept</button>
+                                    <button id="rejectCredentialBtn" class="btn btn-danger">✗ Reject</button>
+                                </div>
+                            </div>
+
+                            <div id="walletHasCredential" class="wallet-state hidden">
+                                <div class="notification success">
+                                    <strong>🟢 Credential Stored!</strong>
+                                    <p>Your employee credential is ready to use</p>
+                                </div>
+                                <div class="credential-card">
+                                    <div class="card-header">
+                                        <h4>Employee Credential</h4>
+                                        <span class="credential-status valid">Valid</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="credential-field">
+                                            <span class="field-label">Name:</span>
+                                            <span id="storedName" class="field-value"></span>
+                                        </div>
+                                        <div class="credential-field">
+                                            <span class="field-label">Company:</span>
+                                            <span class="field-value">Electronics Company</span>
+                                        </div>
+                                        <div class="credential-field">
+                                            <span class="field-label">Division:</span>
+                                            <span id="storedDivision" class="field-value"></span>
+                                        </div>
+                                        <div class="credential-field">
+                                            <span class="field-label">Job Title:</span>
+                                            <span id="storedJobTitle" class="field-value"></span>
+                                        </div>
+                                        <div class="credential-field">
+                                            <span class="field-label">Issued:</span>
+                                            <span id="issuedDate" class="field-value"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="help-text">Ready to use this credential for verification</p>
+                            </div>
+
+                            <div id="walletProofRequest" class="wallet-state hidden">
+                                <div class="notification warning">
+                                    <strong>🟡 Proof Request</strong>
+                                    <p>Intranet Portal requests proof of employment</p>
+                                </div>
+                                <div class="proof-request-details">
+                                    <h4>Requested Attributes:</h4>
+                                    <ul>
+                                        <li>✓ Name</li>
+                                        <li>✓ Company</li>
+                                        <li>✓ Division</li>
+                                    </ul>
+                                </div>
+                                <div class="button-group">
+                                    <button id="shareProofBtn" class="btn btn-success">Share Proof</button>
+                                    <button id="declineProofBtn" class="btn btn-danger">Decline</button>
+                                </div>
+                            </div>
+
+                            <div id="walletRevoked" class="wallet-state hidden">
+                                <div class="notification error">
+                                    <strong>🔴 Credential Revoked</strong>
+                                    <p>This credential is no longer valid</p>
+                                </div>
+                                <div class="credential-card revoked">
+                                    <div class="card-header">
+                                        <h4>Employee Credential</h4>
+                                        <span class="credential-status revoked">Revoked</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <p>This credential has been revoked by the issuer and cannot be used for verification.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intranet Login Panel -->
+                <div class="panel" id="verifierPanel">
+                    <div class="panel-header">
+                        <h2>🔐 Intranet Portal</h2>
+                        <span class="role-badge verifier">Verifier</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="verifier-screen">
+                            <div id="verifierWaiting" class="verifier-state active">
+                                <div class="empty-state">
+                                    <div class="empty-icon">🔐</div>
+                                    <h3>Employee Login</h3>
+                                    <p>Waiting for Alice to receive her credential</p>
+                                </div>
+                            </div>
+
+                            <div id="verifierReady" class="verifier-state hidden">
+                                <div class="login-prompt">
+                                    <h3>🔐 Employee Intranet Access</h3>
+                                    <p>Please present your employment credential</p>
+                                    <div class="proof-requirements">
+                                        <h4>Required Proof:</h4>
+                                        <ul>
+                                            <li>• Name</li>
+                                            <li>• Company</li>
+                                            <li>• Division</li>
+                                            <li>• Valid (not revoked)</li>
+                                        </ul>
+                                    </div>
+                                    <button id="requestProofBtn" class="btn btn-primary full-width">
+                                        Request Proof from Alice
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="verifierPending" class="verifier-state hidden">
+                                <div class="spinner-container">
+                                    <div class="spinner"></div>
+                                    <p>Waiting for Alice to share proof...</p>
+                                </div>
+                            </div>
+
+                            <div id="verifierSuccess" class="verifier-state hidden">
+                                <div class="notification success large">
+                                    <strong>✅ Verification Successful!</strong>
+                                </div>
+                                <div class="verified-info">
+                                    <h3>Welcome, <span id="verifiedName"></span>!</h3>
+                                    <div class="verified-details">
+                                        <div class="detail-item">
+                                            <span class="detail-label">Company:</span>
+                                            <span class="detail-value">Electronics Company</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Division:</span>
+                                            <span id="verifiedDivision" class="detail-value"></span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Status:</span>
+                                            <span class="detail-value success-text">✓ Verified Employee</span>
+                                        </div>
+                                    </div>
+                                    <div class="access-granted">
+                                        <div class="access-icon">🎉</div>
+                                        <h4>Access Granted!</h4>
+                                        <p>You now have access to company resources</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="verifierFailed" class="verifier-state hidden">
+                                <div class="notification error large">
+                                    <strong>❌ Verification Failed</strong>
+                                </div>
+                                <div class="error-details">
+                                    <p id="verificationError"></p>
+                                    <button id="retryVerificationBtn" class="btn btn-secondary full-width">
+                                        Try Again
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Log -->
+            <div class="event-log-container">
+                <div class="event-log-header">
+                    <h3>📋 Event Log</h3>
+                    <button id="clearLogBtn" class="btn btn-sm">Clear</button>
+                </div>
+                <div id="eventLog" class="event-log">
+                    <div class="log-entry info">
+                        <span class="log-time">00:00:00</span>
+                        <span class="log-message">Demo initialized. Ready to begin.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>❓ How to Use This Demo</h2>
+                <button class="modal-close" id="closeHelpBtn">×</button>
+            </div>
+            <div class="modal-body">
+                <h3>What is SSI (Self-Sovereign Identity)?</h3>
+                <p>SSI allows individuals to own and control their digital identity without relying on centralized authorities.</p>
+                
+                <h3>Demo Flow:</h3>
+                <ol>
+                    <li><strong>Setup:</strong> HR creates a schema and credential definition on the ledger</li>
+                    <li><strong>Connection:</strong> HR generates a QR code, Alice scans to establish connection</li>
+                    <li><strong>Issuance:</strong> HR issues an employee credential to Alice's wallet</li>
+                    <li><strong>Verification:</strong> Alice uses her credential to access the intranet</li>
+                    <li><strong>Optional:</strong> See what happens when a credential is revoked</li>
+                </ol>
+
+                <h3>Key Concepts:</h3>
+                <ul>
+                    <li><strong>Issuer (HR):</strong> Creates and issues verifiable credentials</li>
+                    <li><strong>Holder (Alice):</strong> Stores credentials and presents proofs</li>
+                    <li><strong>Verifier (Intranet):</strong> Requests and verifies proofs</li>
+                    <li><strong>Ledger:</strong> Stores schemas, credential definitions (not personal data)</li>
+                </ul>
+
+                <h3>Privacy Features:</h3>
+                <ul>
+                    <li>✓ Selective disclosure (share only required attributes)</li>
+                    <li>✓ Zero-knowledge proofs (prove without revealing)</li>
+                    <li>✓ Revocation support (credentials can be invalidated)</li>
+                    <li>✓ No personal data on blockchain</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
